@@ -17,7 +17,6 @@ target_include_directories(${PROJECT_NAME} PRIVATE
   "${CMAKE_CURRENT_SOURCE_DIR}/src"
 )
 
-# Strict warnings
 if(MSVC)
   target_compile_options(${PROJECT_NAME} PRIVATE /W4)
 else()
@@ -27,7 +26,6 @@ else()
     -Wpedantic
     -Wshadow
     -Wconversion
-    # -Werror
   )
 endif()
 
@@ -39,8 +37,21 @@ FetchContent_Declare(
   GIT_REPOSITORY https://github.com/raysan5/raylib.git
   GIT_TAG "${RAYLIB_VERSION}"
   GIT_SHALLOW TRUE
+  SYSTEM
+  FIND_PACKAGE_ARGS
 )
 FetchContent_MakeAvailable(raylib)
+
+# Suppress Clang warning in raylib's raudio
+if(TARGET raylib)
+  get_target_property(_raylib_imported raylib IMPORTED)
+  if(NOT _raylib_imported)
+    target_compile_options(raylib PRIVATE
+      $<$<C_COMPILER_ID:Clang,AppleClang>:-Wno-tautological-compare>
+    )
+  endif()
+endif()
+
 target_link_libraries(${PROJECT_NAME} PRIVATE raylib)
 
 if(APPLE)
