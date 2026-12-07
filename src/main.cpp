@@ -7,25 +7,6 @@
 
 enum class Cell : std::uint8_t { Any, Grass, Candidate, Trap };
 
-struct Grid {
-  int width;
-  int height;
-  std::vector<Cell> cells;
-
-  [[nodiscard]] size_t index(int x, int y) const {
-    size_t row = static_cast<size_t>(width) * static_cast<size_t>(y);
-    return static_cast<size_t>(x) + row;
-  }
-
-  [[nodiscard]] Cell get(int x, int y) const {
-    return cells[index(x, y)];
-  }
-
-  void set(int x, int y, Cell cell) {
-    cells[index(x, y)] = cell;
-  }
-};
-
 char getCharForCell(Cell cell) {
   switch (cell) {
   case Cell::Any:
@@ -41,25 +22,50 @@ char getCharForCell(Cell cell) {
   }
 }
 
-void printLayout(const std::vector<Cell>& cells, size_t cellsPerRow) {
-  for (size_t i = 0; i < cells.size(); ++i) {
-    Cell cell = cells[i];
-    std::cout << getCharForCell(cell);
-    if ((i + 1) % cellsPerRow == 0) {
-      std::cout << '\n';
-    } else {
-      std::cout << ' ';
+struct Grid {
+  int width;
+  int height;
+  std::vector<Cell> cells;
+
+  [[nodiscard]] std::size_t index(int x, int y) const {
+    std::size_t row = static_cast<std::size_t>(width) * static_cast<std::size_t>(y);
+    return static_cast<std::size_t>(x) + row;
+  }
+
+  [[nodiscard]] Cell get(int x, int y) const {
+    return cells[index(x, y)];
+  }
+
+  void set(int x, int y, Cell cell) {
+    cells[index(x, y)] = cell;
+  }
+};
+
+void printGrid(const Grid& grid) {
+  for (int y = 0; y < grid.height; ++y) {
+    for (int x = 0; x < grid.width; ++x) {
+      std::cout << getCharForCell(grid.get(x, y));
+      if (x + 1 < grid.width) {
+        std::cout << " ";
+      }
     }
+    std::cout << "\n";
   }
 }
 
 int main() {
-  int width = 9;
-  int height = 9;
+  int width = 5;
+  int height = 5;
 
-  std::vector<Cell> cells(static_cast<size_t>(width * height), Cell::Grass);
+  Grid grid{
+      width,
+      height,
+      std::vector<Cell>(
+          static_cast<std::size_t>(width) * static_cast<std::size_t>(height), Cell::Grass
+      ),
+  };
 
-  printLayout(cells, static_cast<size_t>(width));
+  printGrid(grid);
 
   return 0;
 }
