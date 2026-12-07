@@ -7,24 +7,24 @@
 
 // static_assert(__cplusplus == 201703L, "Not C++17");
 
-struct Offset {
-  int dx;
-  int dy;
+struct Vec2i {
+  int x;
+  int y;
 };
 
 constexpr std::array cardinalOffsets{
     // up
-    Offset{0, 1},
-    Offset{0, 2},
+    Vec2i{0, 1},
+    Vec2i{0, 2},
     // down
-    Offset{0, -1},
-    Offset{0, -2},
+    Vec2i{0, -1},
+    Vec2i{0, -2},
     // right
-    Offset{1, 0},
-    Offset{2, 0},
+    Vec2i{1, 0},
+    Vec2i{2, 0},
     // left
-    Offset{-1, 0},
-    Offset{-2, 0},
+    Vec2i{-1, 0},
+    Vec2i{-2, 0},
 };
 
 enum class Cell : std::uint8_t { Any, Grass, Candidate, Trap };
@@ -76,8 +76,8 @@ bool checkCardinalGrass(const Grid& grid, int x, int y, int threshold = 5) {
 
   int i = 0;
   for (const auto& offset : cardinalOffsets) {
-    int ox = x + offset.dx;
-    int oy = y + offset.dy;
+    int ox = x + offset.x;
+    int oy = y + offset.y;
     if (grid.inBounds(ox, oy)) {
       Cell cell = grid.get(ox, oy);
       if ((cell == Cell::Grass || cell == Cell::Candidate) && (++i == threshold)) {
