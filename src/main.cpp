@@ -51,12 +51,21 @@ struct Grid {
 
   [[nodiscard]] std::size_t index(int x, int y) const {
     assert(inBounds(x, y));
+
     std::size_t row = static_cast<std::size_t>(width) * static_cast<std::size_t>(y);
     return static_cast<std::size_t>(x) + row;
   }
 
+  [[nodiscard]] Vec2i indexToVec2i(std::size_t index) const {
+    assert(index < static_cast<std::size_t>(width * height));
+
+    const auto w = static_cast<std::size_t>(width);
+    return Vec2i{static_cast<int>(index % w), static_cast<int>(index / w)};
+  }
+
   [[nodiscard]] Cell get(int x, int y) const {
     assert(inBounds(x, y));
+
     return cells[index(x, y)];
   }
 
@@ -66,6 +75,7 @@ struct Grid {
 
   void set(int x, int y, Cell cell) {
     assert(inBounds(x, y));
+
     cells[index(x, y)] = cell;
   }
 };
@@ -100,6 +110,63 @@ void printGrid(const Grid& grid) {
   }
 }
 
+bool isGridValid(const Grid& grid) {
+  for (int y = 0; y < grid.height; ++y) {
+    for (int x = 0; x < grid.width; ++x) {
+      if (grid.get(x, y) == Cell::Trap && !checkCardinalGrass(grid, x, y)) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+struct SearchState {
+  Grid grid;
+  const std::vector<Vec2i>& candidates;
+  Grid bestGrid;
+  int bestTraps;
+};
+
+void search(SearchState& state, std::size_t index, int currentTraps) {
+  if (index == state.candidates.size()) {
+    if (currentTraps > state.bestTraps && isGridValid(state.grid)) {
+      state.bestTraps = currentTraps;
+      state.bestGrid = state.grid;
+    }
+    return;
+  }
+
+  Vec2i position = state.candidates[index];
+  state.grid.set(position.x, position.y, Cell::Trap);
+  search(state, index + 1, currentTraps + 1);
+
+  state.grid.set(position.x, position.y, Cell::Candidate);
+  search(state, index + 1, currentTraps);
+}
+
+Grid solver(const Grid& grid) {
+  std::vector<Vec2i> candidateCells;
+  for (int y = 0; y < grid.height; ++y) {
+    for (int x = 0; x < grid.width; ++x) {
+      if (grid.get(x, y) == Cell::Candidate) {
+        candidateCells.push_back(Vec2i{x, y});
+      }
+    }
+  }
+
+  SearchState state{grid, candidateCells, grid, 0};
+  search(state, 0, 0);
+
+  for (const Vec2i& position : candidateCells) {
+    if (state.bestGrid.get(position.x, position.y) == Cell::Candidate) {
+      state.bestGrid.set(position.x, position.y, Cell::Grass);
+    }
+  }
+
+  return state.bestGrid;
+}
+
 Grid makeGrid(int width, int height, int padding, Cell innerCell, Cell outerCell) {
   assert(width > 0);
   assert(height > 0);
@@ -122,9 +189,16 @@ Grid makeGrid(int width, int height, int padding, Cell innerCell, Cell outerCell
 }
 
 int main() {
-  Grid grid = makeGrid(9, 9, 1, Cell::Candidate, Cell::Grass);
+  Grid grid = makeGrid(5, 5, 1, Cell::Candidate, Cell::Grass);
+
+  std::cout << "Input grid:\n";
 
   printGrid(grid);
+
+  std::cout << "\nSolved grid:\n";
+
+  Grid solvedGrid = solver(grid);
+  printGrid(solvedGrid);
 
   return 0;
 }
