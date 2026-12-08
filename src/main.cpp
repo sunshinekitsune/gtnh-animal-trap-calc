@@ -189,7 +189,7 @@ Grid makeGrid(int width, int height, int padding, Cell innerCell, Cell outerCell
 }
 
 int main() {
-  Grid grid = makeGrid(5, 5, 1, Cell::Candidate, Cell::Grass);
+  Grid grid = makeGrid(7, 7, 2, Cell::Candidate, Cell::Grass);
 
   std::cout << "Input grid:\n";
 
@@ -199,6 +199,8 @@ int main() {
 
   Grid solvedGrid = solver(grid);
   printGrid(solvedGrid);
+
+  std::cout << "\nIs grid valid?: " << (isGridValid(solvedGrid) ? "Yes" : "No");
 
   return 0;
 }
