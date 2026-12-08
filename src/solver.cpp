@@ -1,0 +1,96 @@
+#include "grid.hpp"
+
+#include <array>
+#include <cassert>
+#include <cstddef>
+#include <vector>
+
+struct SearchState {
+  Grid grid;
+  const std::vector<Vec2i>& candidates;
+  Grid bestGrid;
+  int bestTraps;
+};
+
+constexpr std::array cardinalOffsets{
+    // up
+    Vec2i{0, 1},
+    Vec2i{0, 2},
+    // down
+    Vec2i{0, -1},
+    Vec2i{0, -2},
+    // right
+    Vec2i{1, 0},
+    Vec2i{2, 0},
+    // left
+    Vec2i{-1, 0},
+    Vec2i{-2, 0},
+};
+
+bool checkCardinalGrass(const Grid& grid, int x, int y, int threshold = 5) {
+  assert(grid.inBounds(x, y));
+  assert(threshold > 0);
+
+  int i = 0;
+  for (const auto& offset : cardinalOffsets) {
+    int ox = x + offset.x;
+    int oy = y + offset.y;
+    if (grid.inBounds(ox, oy)) {
+      Cell cell = grid.get(ox, oy);
+      if ((cell == Cell::Grass || cell == Cell::Candidate) && (++i == threshold)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+bool isGridValid(const Grid& grid) {
+  for (int y = 0; y < grid.height; ++y) {
+    for (int x = 0; x < grid.width; ++x) {
+      if (grid.get(x, y) == Cell::Trap && !checkCardinalGrass(grid, x, y)) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+void search(SearchState& state, std::size_t index, int currentTraps) {
+  if (index == state.candidates.size()) {
+    if (currentTraps > state.bestTraps && isGridValid(state.grid)) {
+      state.bestTraps = currentTraps;
+      state.bestGrid = state.grid;
+    }
+    return;
+  }
+
+  Vec2i position = state.candidates[index];
+  state.grid.set(position.x, position.y, Cell::Trap);
+  search(state, index + 1, currentTraps + 1);
+
+  state.grid.set(position.x, position.y, Cell::Candidate);
+  search(state, index + 1, currentTraps);
+}
+
+Grid solve(const Grid& grid) {
+  std::vector<Vec2i> candidateCells;
+  for (int y = 0; y < grid.height; ++y) {
+    for (int x = 0; x < grid.width; ++x) {
+      if (grid.get(x, y) == Cell::Candidate) {
+        candidateCells.push_back(Vec2i{x, y});
+      }
+    }
+  }
+
+  SearchState state{grid, candidateCells, grid, 0};
+  search(state, 0, 0);
+
+  for (const Vec2i& position : candidateCells) {
+    if (state.bestGrid.get(position.x, position.y) == Cell::Candidate) {
+      state.bestGrid.set(position.x, position.y, Cell::Grass);
+    }
+  }
+
+  return state.bestGrid;
+}

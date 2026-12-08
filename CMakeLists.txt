@@ -11,6 +11,8 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 add_executable(${PROJECT_NAME}
   src/main.cpp
+  src/grid.cpp
+  src/solver.cpp
 )
 
 target_include_directories(${PROJECT_NAME} PRIVATE
