@@ -3,6 +3,7 @@
 #include <cassert>
 #include <cstddef>
 #include <iostream>
+#include <raylib.h>
 #include <vector>
 
 char getCharForCell(Cell cell) {
@@ -17,6 +18,21 @@ char getCharForCell(Cell cell) {
     return 'T';
   default:
     return '?';
+  }
+}
+
+Color getColorForcell(Cell cell) {
+  switch (cell) {
+  case Cell::Obstacle:
+    return Color{180, 180, 180, 255};
+  case Cell::Grass:
+    return Color{83, 127, 72, 255};
+  case Cell::Candidate:
+    return Color{107, 149, 202, 255};
+  case Cell::Trap:
+    return Color{103, 60, 13, 255};
+  default:
+    return Color{255, 0, 0, 255};
   }
 }
 

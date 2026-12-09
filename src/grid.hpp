@@ -4,6 +4,7 @@
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
+#include <raylib.h>
 #include <vector>
 
 struct Vec2i {
@@ -76,6 +77,8 @@ struct Grid {
 };
 
 char getCharForCell(Cell cell);
+
+Color getColorForcell(Cell cell);
 
 void printGrid(const Grid& grid);
 
