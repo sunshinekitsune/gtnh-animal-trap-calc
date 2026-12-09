@@ -6,6 +6,7 @@
 #include <array>
 #include <cassert>
 #include <cstddef>
+#include <random>
 #include <vector>
 
 namespace {
@@ -62,6 +63,20 @@ bool canKeepTrapAt(const Grid& grid, Vec2i position) {
   });
 }
 
+void greedyFill(Grid& grid, std::vector<Vec2i>& candidates, std::mt19937& rng) {
+  std::shuffle(candidates.begin(), candidates.end(), rng);
+  for (const Vec2i& position : candidates) {
+    if (grid.get(position.x, position.y) != Cell::Candidate) {
+      continue;
+    }
+
+    grid.set(position.x, position.y, Cell::Trap);
+    if (!canKeepTrapAt(grid, position)) {
+      grid.set(position.x, position.y, Cell::Candidate);
+    }
+  }
+}
+
 void search(SearchState& state, std::size_t index, int currentTraps) {
   if (index == state.candidates.size()) {
     assert(isGridValid(state.grid));
@@ -108,7 +123,7 @@ int countTraps(const Grid& grid) {
   return i;
 }
 
-Grid solve(const Grid& grid) {
+Grid solve(const Grid& grid, std::size_t heuristicThreshold) {
   std::vector<Vec2i> candidateCells;
   for (int y = 0; y < grid.height; ++y) {
     for (int x = 0; x < grid.width; ++x) {
@@ -118,14 +133,30 @@ Grid solve(const Grid& grid) {
     }
   }
 
-  SearchState state{grid, candidateCells, grid, 0};
-  search(state, 0, 0);
-
-  for (const Vec2i& position : candidateCells) {
-    if (state.bestGrid.get(position.x, position.y) == Cell::Candidate) {
-      state.bestGrid.set(position.x, position.y, Cell::Grass);
+  Grid bestGrid = grid;
+  if (candidateCells.size() <= heuristicThreshold) {
+    SearchState state{grid, candidateCells, grid, 0};
+    search(state, 0, 0);
+    bestGrid = state.bestGrid;
+  } else {
+    std::random_device rd;
+    std::mt19937 rng(rd());
+    int bestTraps = 0;
+    for (int i = 0; i < 200; ++i) {
+      Grid attempt = grid;
+      greedyFill(attempt, candidateCells, rng);
+      int traps = countTraps(attempt);
+      if (traps > bestTraps) {
+        bestGrid = attempt;
+        bestTraps = traps;
+      }
     }
   }
 
-  return state.bestGrid;
+  for (const Vec2i& position : candidateCells) {
+    if (bestGrid.get(position.x, position.y) == Cell::Candidate) {
+      bestGrid.set(position.x, position.y, Cell::Grass);
+    }
+  }
+  return bestGrid;
 }
