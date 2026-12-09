@@ -2,12 +2,15 @@
 
 Configure CMake:
 ```powershell
+# Debug
 cmake --preset debug
+cmake --build --preset debug
 ```
 
-Compile with CMake:
-```
-cmake --build --preset debug
+```powershell
+# Release
+cmake --preset release
+cmake --build --preset release
 ```
 
 Run:
