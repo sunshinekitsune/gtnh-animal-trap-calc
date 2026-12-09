@@ -18,38 +18,45 @@ struct Grid {
   int height;
   std::vector<Cell> cells;
 
-  [[nodiscard]] std::size_t index(int x, int y) const {
-    assert(inBounds(x, y));
-
-    std::size_t row = static_cast<std::size_t>(width) * static_cast<std::size_t>(y);
-    return static_cast<std::size_t>(x) + row;
+  [[nodiscard]] constexpr bool inBounds(int x, int y) const noexcept {
+    return x >= 0 && y >= 0 && x < width && y < height;
+  }
+  [[nodiscard]] constexpr bool inBounds(Vec2i position) const noexcept {
+    return inBounds(position.x, position.y);
   }
 
-  [[nodiscard]] Vec2i indexToVec2i(std::size_t index) const {
-    assert(index < static_cast<std::size_t>(width * height));
+  [[nodiscard]] constexpr std::size_t index(int x, int y) const {
+    assert(inBounds(x, y));
+    return (static_cast<std::size_t>(y) * static_cast<std::size_t>(width)) +
+           static_cast<std::size_t>(x);
+  }
+  [[nodiscard]] constexpr std::size_t index(Vec2i position) const {
+    return index(position.x, position.y);
+  }
+
+  [[nodiscard]] constexpr Vec2i indexToVec2i(std::size_t index) const {
+    assert(index < cells.size());
 
     const auto w = static_cast<std::size_t>(width);
     return Vec2i{static_cast<int>(index % w), static_cast<int>(index / w)};
   }
 
   [[nodiscard]] Cell get(int x, int y) const {
-    assert(inBounds(x, y));
-
     return cells[index(x, y)];
   }
+  [[nodiscard]] Cell get(Vec2i position) const {
+    return get(position.x, position.y);
+  }
 
-  [[nodiscard]] bool inBounds(int x, int y) const {
-    return x >= 0 && y >= 0 && x < width && y < height;
+  void set(int x, int y, Cell cell) {
+    cells[index(x, y)] = cell;
+  }
+  void set(Vec2i position, Cell cell) {
+    set(position.x, position.y, cell);
   }
 
   [[nodiscard]] int count(Cell cellToSearchFor) const {
     return static_cast<int>(std::count(cells.begin(), cells.end(), cellToSearchFor));
-  }
-
-  void set(int x, int y, Cell cell) {
-    assert(inBounds(x, y));
-
-    cells[index(x, y)] = cell;
   }
 };
 

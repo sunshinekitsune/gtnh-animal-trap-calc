@@ -33,7 +33,7 @@ constexpr std::array cardinalOffsets{
 };
 
 bool checkCardinalGrass(const Grid& grid, int x, int y, int threshold = 5) {
-  assert(grid.inBounds(x, y));
+  assert(grid.inBounds(position));
   assert(threshold > 0);
 
   int i = 0;
@@ -66,13 +66,13 @@ bool canKeepTrapAt(const Grid& grid, Vec2i position) {
 void greedyFill(Grid& grid, std::vector<Vec2i>& candidates, std::mt19937& rng) {
   std::shuffle(candidates.begin(), candidates.end(), rng);
   for (const Vec2i& position : candidates) {
-    if (grid.get(position.x, position.y) != Cell::Candidate) {
+    if (grid.get(position) != Cell::Candidate) {
       continue;
     }
 
-    grid.set(position.x, position.y, Cell::Trap);
+    grid.set(position, Cell::Trap);
     if (!canKeepTrapAt(grid, position)) {
-      grid.set(position.x, position.y, Cell::Candidate);
+      grid.set(position, Cell::Candidate);
     }
   }
 }
@@ -92,11 +92,11 @@ void search(SearchState& state, std::size_t index, int currentTraps) {
   }
 
   Vec2i position = state.candidates[index];
-  state.grid.set(position.x, position.y, Cell::Trap);
+  state.grid.set(position, Cell::Trap);
   if (canKeepTrapAt(state.grid, position)) {
     search(state, index + 1, currentTraps + 1);
   }
-  state.grid.set(position.x, position.y, Cell::Candidate);
+  state.grid.set(position, Cell::Candidate);
 
   search(state, index + 1, currentTraps);
 }
@@ -154,8 +154,8 @@ Grid solve(const Grid& grid, std::size_t heuristicThreshold) {
   }
 
   for (const Vec2i& position : candidateCells) {
-    if (bestGrid.get(position.x, position.y) == Cell::Candidate) {
-      bestGrid.set(position.x, position.y, Cell::Grass);
+    if (bestGrid.get(position) == Cell::Candidate) {
+      bestGrid.set(position, Cell::Grass);
     }
   }
   return bestGrid;
