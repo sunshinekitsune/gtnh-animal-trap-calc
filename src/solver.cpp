@@ -2,6 +2,7 @@
 
 #include "grid.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cassert>
 #include <cstddef>
@@ -48,9 +49,23 @@ bool checkCardinalGrass(const Grid& grid, int x, int y, int threshold = 5) {
   return false;
 }
 
+bool canKeepTrapAt(const Grid& grid, Vec2i position) {
+  if (!checkCardinalGrass(grid, position.x, position.y)) {
+    return false;
+  }
+
+  return std::all_of(cardinalOffsets.begin(), cardinalOffsets.end(), [&](const Vec2i& offset) {
+    int nx = position.x + offset.x;
+    int ny = position.y + offset.y;
+    return !grid.inBounds(nx, ny) || grid.get(nx, ny) != Cell::Trap ||
+           checkCardinalGrass(grid, nx, ny);
+  });
+}
+
 void search(SearchState& state, std::size_t index, int currentTraps) {
   if (index == state.candidates.size()) {
-    if (currentTraps > state.bestTraps && isGridValid(state.grid)) {
+    assert(isGridValid(state.grid));
+    if (currentTraps > state.bestTraps) {
       state.bestTraps = currentTraps;
       state.bestGrid = state.grid;
     }
@@ -63,9 +78,11 @@ void search(SearchState& state, std::size_t index, int currentTraps) {
 
   Vec2i position = state.candidates[index];
   state.grid.set(position.x, position.y, Cell::Trap);
-  search(state, index + 1, currentTraps + 1);
-
+  if (canKeepTrapAt(state.grid, position)) {
+    search(state, index + 1, currentTraps + 1);
+  }
   state.grid.set(position.x, position.y, Cell::Candidate);
+
   search(state, index + 1, currentTraps);
 }
 } // namespace
