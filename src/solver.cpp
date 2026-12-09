@@ -64,7 +64,8 @@ bool canKeepTrapAt(const Grid& grid, Vec2i position) {
   });
 }
 
-void greedyFill(Grid& grid, std::vector<Vec2i>& candidates, std::mt19937& rng) {
+int greedyFill(Grid& grid, std::vector<Vec2i>& candidates, std::mt19937& rng) {
+  int trapsAdded = 0;
   std::shuffle(candidates.begin(), candidates.end(), rng);
   for (const Vec2i& position : candidates) {
     if (grid.get(position) != Cell::Candidate) {
@@ -72,10 +73,13 @@ void greedyFill(Grid& grid, std::vector<Vec2i>& candidates, std::mt19937& rng) {
     }
 
     grid.set(position, Cell::Trap);
-    if (!canKeepTrapAt(grid, position)) {
+    if (canKeepTrapAt(grid, position)) {
+      ++trapsAdded;
+    } else {
       grid.set(position, Cell::Candidate);
     }
   }
+  return trapsAdded;
 }
 
 void search(SearchState& state, std::size_t index, int currentTraps) {
@@ -102,16 +106,34 @@ void search(SearchState& state, std::size_t index, int currentTraps) {
   search(state, index + 1, currentTraps);
 }
 
-void ruinRegion(Grid& grid, Vec2i center, int radius) {
+int ruinRegion(Grid& grid, Vec2i center, int radius) {
+  int trapsRemoved = 0;
   for (int dy = -radius; dy <= radius; ++dy) {
     for (int dx = -radius; dx <= radius; ++dx) {
       int nx = center.x + dx;
       int ny = center.y + dy;
       if (grid.inBounds(nx, ny) && grid.get(nx, ny) == Cell::Trap) {
         grid.set(nx, ny, Cell::Candidate);
+        ++trapsRemoved;
       }
     }
   }
+  return trapsRemoved;
+}
+
+int greedyFillRegion(
+    Grid& grid, Vec2i center, int radius, std::vector<Vec2i>& localCandidates, std::mt19937& rng) {
+  localCandidates.clear();
+  for (int y = -radius; y <= radius; ++y) {
+    for (int x = -radius; x <= radius; ++x) {
+      int nx = center.x + x;
+      int ny = center.y + y;
+      if (grid.inBounds(nx, ny) && grid.get(nx, ny) == Cell::Candidate) {
+        localCandidates.push_back(Vec2i{nx, ny});
+      }
+    }
+  }
+  return greedyFill(grid, localCandidates, rng);
 }
 
 bool optimize(Grid& grid, const std::vector<Vec2i>& patch) {
@@ -142,6 +164,12 @@ Grid runSimulatedAnnealing(const Grid& initialGrid,
   Grid bestGrid = currentGrid;
   int bestTraps = currentTraps;
 
+  constexpr int ruinRadius = 2;
+  constexpr std::size_t localWidth = (2 * (ruinRadius + 2)) + 1;
+  constexpr std::size_t maxLocalCells = localWidth * localWidth;
+  std::vector<Vec2i> localCandidates;
+  localCandidates.reserve(maxLocalCells);
+
   std::uniform_int_distribution<std::size_t> pickIndex(0, candidates.size() - 1);
   std::uniform_real_distribution<double> pickProbability(0, 1);
   double startTemperature = 1.5;
@@ -152,10 +180,10 @@ Grid runSimulatedAnnealing(const Grid& initialGrid,
 
     Grid attempt = currentGrid;
     Vec2i center = candidates[pickIndex(rng)];
-    ruinRegion(attempt, center, 2);
-    greedyFill(attempt, candidates, rng);
+    int removed = ruinRegion(attempt, center, ruinRadius);
+    int added = greedyFillRegion(attempt, center, ruinRadius + 2, localCandidates, rng);
+    int attemptTraps = currentTraps - removed + added;
 
-    int attemptTraps = attempt.count(Cell::Trap);
     int delta = attemptTraps - currentTraps;
     if (delta >= 0 || pickProbability(rng) < std::exp(static_cast<double>(delta) / temperature)) {
       currentGrid = attempt;
@@ -184,9 +212,13 @@ void collectWindowPatch(
 }
 
 bool runPolishPass(Grid& grid, int optimizationWindow, std::vector<Vec2i>& patch) {
+  if (grid.width < optimizationWindow || grid.height < optimizationWindow) {
+    return false;
+  }
+
   bool improved = false;
-  for (int y = 0; y < std::max(0, grid.height - optimizationWindow); ++y) {
-    for (int x = 0; x < std::max(0, grid.width - optimizationWindow); ++x) {
+  for (int y = 0; y <= grid.height - optimizationWindow; ++y) {
+    for (int x = 0; x <= grid.width - optimizationWindow; ++x) {
       collectWindowPatch(grid, x, y, optimizationWindow, patch);
       if (!patch.empty() && optimize(grid, patch)) {
         improved = true;
