@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <array>
 #include <cassert>
+#include <cmath>
 #include <cstddef>
 #include <random>
 #include <vector>
@@ -125,7 +126,8 @@ bool isGridValid(const Grid& grid) {
   return true;
 }
 
-Grid solve(const Grid& grid, std::size_t heuristicThreshold) {
+Grid solve(const Grid& grid, std::size_t heuristicThreshold, int annealingIterations) {
+  assert(annealingIterations > 1);
   std::vector<Vec2i> candidateCells;
   for (int y = 0; y < grid.height; ++y) {
     for (int x = 0; x < grid.width; ++x) {
@@ -151,6 +153,31 @@ Grid solve(const Grid& grid, std::size_t heuristicThreshold) {
 
     bestGrid = currentGrid;
     int bestTraps = currentTraps;
+
+    std::uniform_int_distribution<std::size_t> pickIndex(0, candidateCells.size() - 1);
+    std::uniform_real_distribution<double> pickProbability(0, 1);
+    double startTemperature = 1.5;
+    double endTemperature = 0.05;
+    for (int i = 0; i < annealingIterations; ++i) {
+      double progress = static_cast<double>(i) / static_cast<double>(annealingIterations - 1);
+      double temperature = startTemperature * std::pow(endTemperature / startTemperature, progress);
+
+      Grid attempt = currentGrid;
+      Vec2i center = candidateCells[pickIndex(rng)];
+      ruinRegion(attempt, center, 2);
+      greedyFill(attempt, candidateCells, rng);
+
+      int attemptTraps = attempt.count(Cell::Trap);
+      int delta = attemptTraps - currentTraps;
+      if (delta >= 0 || pickProbability(rng) < std::exp(static_cast<double>(delta) / temperature)) {
+        currentGrid = attempt;
+        currentTraps = attemptTraps;
+        if (attemptTraps > bestTraps) {
+          bestGrid = attempt;
+          bestTraps = attemptTraps;
+        }
+      }
+    }
   }
 
   for (const Vec2i& position : candidateCells) {
