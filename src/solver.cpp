@@ -1,3 +1,5 @@
+#include "solver.hpp"
+
 #include "grid.hpp"
 
 #include <array>
@@ -5,6 +7,7 @@
 #include <cstddef>
 #include <vector>
 
+namespace {
 struct SearchState {
   Grid grid;
   const std::vector<Vec2i>& candidates;
@@ -45,17 +48,6 @@ bool checkCardinalGrass(const Grid& grid, int x, int y, int threshold = 5) {
   return false;
 }
 
-bool isGridValid(const Grid& grid) {
-  for (int y = 0; y < grid.height; ++y) {
-    for (int x = 0; x < grid.width; ++x) {
-      if (grid.get(x, y) == Cell::Trap && !checkCardinalGrass(grid, x, y)) {
-        return false;
-      }
-    }
-  }
-  return true;
-}
-
 void search(SearchState& state, std::size_t index, int currentTraps) {
   if (index == state.candidates.size()) {
     if (currentTraps > state.bestTraps && isGridValid(state.grid)) {
@@ -71,6 +63,18 @@ void search(SearchState& state, std::size_t index, int currentTraps) {
 
   state.grid.set(position.x, position.y, Cell::Candidate);
   search(state, index + 1, currentTraps);
+}
+} // namespace
+
+bool isGridValid(const Grid& grid) {
+  for (int y = 0; y < grid.height; ++y) {
+    for (int x = 0; x < grid.width; ++x) {
+      if (grid.get(x, y) == Cell::Trap && !checkCardinalGrass(grid, x, y)) {
+        return false;
+      }
+    }
+  }
+  return true;
 }
 
 Grid solve(const Grid& grid) {

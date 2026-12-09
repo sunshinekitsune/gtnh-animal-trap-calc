@@ -1,7 +1,6 @@
 #include "grid.hpp"
 #include "solver.hpp"
 
-#include <cassert>
 #include <iostream>
 
 // static_assert(__cplusplus == 201703L, "Not C++17");
