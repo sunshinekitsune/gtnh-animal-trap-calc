@@ -7,8 +7,8 @@
 
 char getCharForCell(Cell cell) {
   switch (cell) {
-  case Cell::Any:
-    return 'A';
+  case Cell::Obstacle:
+    return 'O';
   case Cell::Grass:
     return 'G';
   case Cell::Candidate:
