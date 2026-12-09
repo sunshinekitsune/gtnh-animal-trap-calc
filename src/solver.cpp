@@ -129,6 +129,84 @@ bool optimize(Grid& grid, const std::vector<Vec2i>& patch) {
   grid = state.bestGrid;
   return state.bestTraps > beforeTraps;
 }
+
+Grid runSimulatedAnnealing(const Grid& initialGrid,
+                           std::vector<Vec2i>& candidates,
+                           int iterations,
+                           std::mt19937& rng) {
+  Grid currentGrid = initialGrid;
+
+  greedyFill(currentGrid, candidates, rng);
+  int currentTraps = currentGrid.count(Cell::Trap);
+
+  Grid bestGrid = currentGrid;
+  int bestTraps = currentTraps;
+
+  std::uniform_int_distribution<std::size_t> pickIndex(0, candidates.size() - 1);
+  std::uniform_real_distribution<double> pickProbability(0, 1);
+  double startTemperature = 1.5;
+  double endTemperature = 0.05;
+  for (int i = 0; i < iterations; ++i) {
+    double progress = static_cast<double>(i) / static_cast<double>(iterations - 1);
+    double temperature = startTemperature * std::pow(endTemperature / startTemperature, progress);
+
+    Grid attempt = currentGrid;
+    Vec2i center = candidates[pickIndex(rng)];
+    ruinRegion(attempt, center, 2);
+    greedyFill(attempt, candidates, rng);
+
+    int attemptTraps = attempt.count(Cell::Trap);
+    int delta = attemptTraps - currentTraps;
+    if (delta >= 0 || pickProbability(rng) < std::exp(static_cast<double>(delta) / temperature)) {
+      currentGrid = attempt;
+      currentTraps = attemptTraps;
+      if (attemptTraps > bestTraps) {
+        bestGrid = attempt;
+        bestTraps = attemptTraps;
+      }
+    }
+  }
+
+  return bestGrid;
+}
+
+void collectWindowPatch(
+    Grid& grid, int startX, int startY, int windowSize, std::vector<Vec2i>& patch) {
+  patch.clear();
+  for (int wy = startY; wy < startY + windowSize; ++wy) {
+    for (int wx = startX; wx < startX + windowSize; ++wx) {
+      Cell c = grid.get(wx, wy);
+      if (c == Cell::Trap || c == Cell::Candidate) {
+        patch.push_back(Vec2i{wx, wy});
+      }
+    }
+  }
+}
+
+bool runPolishPass(Grid& grid, int optimizationWindow, std::vector<Vec2i>& patch) {
+  bool improved = false;
+  for (int y = 0; y < std::max(0, grid.height - optimizationWindow); ++y) {
+    for (int x = 0; x < std::max(0, grid.width - optimizationWindow); ++x) {
+      collectWindowPatch(grid, x, y, optimizationWindow, patch);
+      if (!patch.empty() && optimize(grid, patch)) {
+        improved = true;
+      }
+    }
+  }
+  return improved;
+}
+
+void polishWithSlidingWindow(Grid& grid, int optimizationWindow = 4) {
+  std::vector<Vec2i> patch;
+  patch.reserve(static_cast<std::size_t>(optimizationWindow) *
+                static_cast<std::size_t>(optimizationWindow));
+
+  bool improved = true;
+  while (improved) {
+    improved = runPolishPass(grid, optimizationWindow, patch);
+  }
+}
+
 } // namespace
 
 bool isGridValid(const Grid& grid) {
@@ -163,68 +241,8 @@ Grid solve(const Grid& grid, std::size_t heuristicThreshold, int annealingIterat
     std::random_device rd;
     std::mt19937 rng(rd());
 
-    Grid currentGrid = grid;
-
-    greedyFill(currentGrid, candidateCells, rng);
-    int currentTraps = currentGrid.count(Cell::Trap);
-
-    bestGrid = currentGrid;
-    int bestTraps = currentTraps;
-
-    std::uniform_int_distribution<std::size_t> pickIndex(0, candidateCells.size() - 1);
-    std::uniform_real_distribution<double> pickProbability(0, 1);
-    double startTemperature = 1.5;
-    double endTemperature = 0.05;
-    for (int i = 0; i < annealingIterations; ++i) {
-      double progress = static_cast<double>(i) / static_cast<double>(annealingIterations - 1);
-      double temperature = startTemperature * std::pow(endTemperature / startTemperature, progress);
-
-      Grid attempt = currentGrid;
-      Vec2i center = candidateCells[pickIndex(rng)];
-      ruinRegion(attempt, center, 2);
-      greedyFill(attempt, candidateCells, rng);
-
-      int attemptTraps = attempt.count(Cell::Trap);
-      int delta = attemptTraps - currentTraps;
-      if (delta >= 0 || pickProbability(rng) < std::exp(static_cast<double>(delta) / temperature)) {
-        currentGrid = attempt;
-        currentTraps = attemptTraps;
-        if (attemptTraps > bestTraps) {
-          bestGrid = attempt;
-          bestTraps = attemptTraps;
-        }
-      }
-    }
-
-    constexpr int optimizationWindow = 4;
-    std::vector<Vec2i> patch;
-    patch.reserve(static_cast<std::size_t>(optimizationWindow) * optimizationWindow);
-
-    bool improved = true;
-    while (improved) {
-      improved = false;
-      for (int y = 0; y < std::max(0, grid.height - optimizationWindow); ++y) {
-        for (int x = 0; x < std::max(0, grid.width - optimizationWindow); ++x) {
-          patch.clear();
-          for (int wy = y; wy < y + optimizationWindow; ++wy) {
-            for (int wx = x; wx < x + optimizationWindow; ++wx) {
-              Cell c = bestGrid.get(wx, wy);
-              if (c == Cell::Trap || c == Cell::Candidate) {
-                patch.push_back(Vec2i{wx, wy});
-              }
-            }
-          }
-
-          if (patch.empty()) {
-            continue;
-          }
-
-          if (optimize(bestGrid, patch)) {
-            improved = true;
-          }
-        }
-      }
-    }
+    bestGrid = runSimulatedAnnealing(grid, candidateCells, annealingIterations, rng);
+    polishWithSlidingWindow(bestGrid);
   }
 
   for (const Vec2i& position : candidateCells) {
