@@ -127,6 +127,7 @@ bool isGridValid(const Grid& grid) {
 }
 
 Grid solve(const Grid& grid, std::size_t heuristicThreshold, int annealingIterations) {
+  assert(isGridValid(grid));
   assert(annealingIterations > 1);
   std::vector<Vec2i> candidateCells;
   for (int y = 0; y < grid.height; ++y) {
