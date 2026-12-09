@@ -34,7 +34,7 @@ constexpr std::array cardinalOffsets{
 };
 
 bool checkCardinalGrass(const Grid& grid, int x, int y, int threshold = 5) {
-  assert(grid.inBounds(position));
+  assert(grid.inBounds(x, y));
   assert(threshold > 0);
 
   int i = 0;
