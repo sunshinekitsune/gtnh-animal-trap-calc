@@ -98,6 +98,16 @@ bool isGridValid(const Grid& grid) {
   return true;
 }
 
+int countTraps(const Grid& grid) {
+  int i = 0;
+  for (const Cell& cell : grid.cells) {
+    if (cell == Cell::Trap) {
+      ++i;
+    }
+  }
+  return i;
+}
+
 Grid solve(const Grid& grid) {
   std::vector<Vec2i> candidateCells;
   for (int y = 0; y < grid.height; ++y) {

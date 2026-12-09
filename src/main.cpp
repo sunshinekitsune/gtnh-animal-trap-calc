@@ -18,6 +18,7 @@ int main() {
   printGrid(solvedGrid);
 
   std::cout << "\nIs grid valid?: " << (isGridValid(solvedGrid) ? "Yes" : "No");
+  std::cout << "\nTraps: " << countTraps(solvedGrid);
 
   return 0;
 }
