@@ -57,6 +57,10 @@ void search(SearchState& state, std::size_t index, int currentTraps) {
     return;
   }
 
+  if (currentTraps + static_cast<int>(state.candidates.size() - index) <= state.bestTraps) {
+    return;
+  }
+
   Vec2i position = state.candidates[index];
   state.grid.set(position.x, position.y, Cell::Trap);
   search(state, index + 1, currentTraps + 1);
