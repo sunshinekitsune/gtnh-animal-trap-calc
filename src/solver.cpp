@@ -7,7 +7,9 @@
 #include <cassert>
 #include <cmath>
 #include <cstddef>
+#include <future>
 #include <random>
+#include <thread>
 #include <vector>
 
 namespace {
@@ -239,6 +241,15 @@ void polishWithSlidingWindow(Grid& grid, int optimizationWindow = 4) {
   }
 }
 
+Grid runHeuristicWorker(const Grid& grid, std::vector<Vec2i> candidates, int iterations) {
+  std::random_device device;
+  std::mt19937 rng(device());
+
+  Grid result = runSimulatedAnnealing(grid, candidates, iterations, rng);
+  polishWithSlidingWindow(result);
+  return result;
+}
+
 } // namespace
 
 bool isGridValid(const Grid& grid) {
@@ -270,11 +281,25 @@ Grid solve(const Grid& grid, std::size_t heuristicThreshold, int annealingIterat
     search(state, 0, 0);
     bestGrid = state.bestGrid;
   } else {
-    std::random_device rd;
-    std::mt19937 rng(rd());
+    unsigned int threads = std::thread::hardware_concurrency();
+    unsigned int iterations = threads == 0 ? 4 : static_cast<unsigned int>(std::min(threads, 8U));
+    std::vector<std::future<Grid>> futures;
+    futures.reserve(iterations);
+    for (unsigned int i = 0; i < iterations; ++i) {
+      futures.push_back(std::async(std::launch::async, [&] {
+        return runHeuristicWorker(grid, candidateCells, annealingIterations);
+      }));
+    }
 
-    bestGrid = runSimulatedAnnealing(grid, candidateCells, annealingIterations, rng);
-    polishWithSlidingWindow(bestGrid);
+    int bestTraps = -1;
+    for (std::future<Grid>& future : futures) {
+      Grid proposal = future.get();
+      int traps = proposal.count(Cell::Trap);
+      if (traps > bestTraps) {
+        bestTraps = traps;
+        bestGrid = proposal;
+      }
+    }
   }
 
   for (const Vec2i& position : candidateCells) {
