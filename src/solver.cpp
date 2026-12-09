@@ -100,6 +100,18 @@ void search(SearchState& state, std::size_t index, int currentTraps) {
 
   search(state, index + 1, currentTraps);
 }
+
+void ruinRegion(Grid& grid, Vec2i center, int radius) {
+  for (int dy = -radius; dy <= radius; ++dy) {
+    for (int dx = -radius; dx <= radius; ++dx) {
+      int nx = center.x + dx;
+      int ny = center.y + dy;
+      if (grid.inBounds(nx, ny) && grid.get(nx, ny) == Cell::Trap) {
+        grid.set(nx, ny, Cell::Candidate);
+      }
+    }
+  }
+}
 } // namespace
 
 bool isGridValid(const Grid& grid) {
@@ -111,16 +123,6 @@ bool isGridValid(const Grid& grid) {
     }
   }
   return true;
-}
-
-int countTraps(const Grid& grid) {
-  int i = 0;
-  for (const Cell& cell : grid.cells) {
-    if (cell == Cell::Trap) {
-      ++i;
-    }
-  }
-  return i;
 }
 
 Grid solve(const Grid& grid, std::size_t heuristicThreshold) {
@@ -141,16 +143,14 @@ Grid solve(const Grid& grid, std::size_t heuristicThreshold) {
   } else {
     std::random_device rd;
     std::mt19937 rng(rd());
-    int bestTraps = 0;
-    for (int i = 0; i < 200; ++i) {
-      Grid attempt = grid;
-      greedyFill(attempt, candidateCells, rng);
-      int traps = countTraps(attempt);
-      if (traps > bestTraps) {
-        bestGrid = attempt;
-        bestTraps = traps;
-      }
-    }
+
+    Grid currentGrid = grid;
+
+    greedyFill(currentGrid, candidateCells, rng);
+    int currentTraps = currentGrid.count(Cell::Trap);
+
+    bestGrid = currentGrid;
+    int bestTraps = currentTraps;
   }
 
   for (const Vec2i& position : candidateCells) {

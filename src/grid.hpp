@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
@@ -39,6 +40,10 @@ struct Grid {
 
   [[nodiscard]] bool inBounds(int x, int y) const {
     return x >= 0 && y >= 0 && x < width && y < height;
+  }
+
+  [[nodiscard]] int count(Cell cellToSearchFor) const {
+    return static_cast<int>(std::count(cells.begin(), cells.end(), cellToSearchFor));
   }
 
   void set(int x, int y, Cell cell) {
