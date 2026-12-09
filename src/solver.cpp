@@ -7,6 +7,7 @@
 #include <cassert>
 #include <cmath>
 #include <cstddef>
+#include <iostream>
 #include <random>
 #include <vector>
 
@@ -113,6 +114,22 @@ void ruinRegion(Grid& grid, Vec2i center, int radius) {
     }
   }
 }
+
+bool optimize(Grid& grid, const std::vector<Vec2i>& patch) {
+  Grid before = grid;
+  int beforeTraps = 0;
+  for (const Vec2i& position : patch) {
+    if (grid.get(position) == Cell::Trap) {
+      beforeTraps++;
+    }
+    grid.set(position, Cell::Candidate);
+  }
+
+  SearchState state{grid, patch, before, beforeTraps};
+  search(state, 0, 0);
+  grid = state.bestGrid;
+  return state.bestTraps > beforeTraps;
+}
 } // namespace
 
 bool isGridValid(const Grid& grid) {
@@ -176,6 +193,36 @@ Grid solve(const Grid& grid, std::size_t heuristicThreshold, int annealingIterat
         if (attemptTraps > bestTraps) {
           bestGrid = attempt;
           bestTraps = attemptTraps;
+        }
+      }
+    }
+
+    constexpr int optimizationWindow = 4;
+    std::vector<Vec2i> patch;
+    patch.reserve(static_cast<std::size_t>(optimizationWindow) * optimizationWindow);
+
+    bool improved = true;
+    while (improved) {
+      improved = false;
+      for (int y = 0; y < std::max(0, grid.height - optimizationWindow); ++y) {
+        for (int x = 0; x < std::max(0, grid.width - optimizationWindow); ++x) {
+          patch.clear();
+          for (int wy = y; wy < y + optimizationWindow; ++wy) {
+            for (int wx = x; wx < x + optimizationWindow; ++wx) {
+              Cell c = bestGrid.get(wx, wy);
+              if (c == Cell::Trap || c == Cell::Candidate) {
+                patch.push_back(Vec2i{wx, wy});
+              }
+            }
+          }
+
+          if (patch.empty()) {
+            continue;
+          }
+
+          if (optimize(bestGrid, patch)) {
+            improved = true;
+          }
         }
       }
     }

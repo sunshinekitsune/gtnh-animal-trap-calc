@@ -58,6 +58,21 @@ struct Grid {
   [[nodiscard]] int count(Cell cellToSearchFor) const {
     return static_cast<int>(std::count(cells.begin(), cells.end(), cellToSearchFor));
   }
+
+  [[nodiscard]] int countArea(int minx, int miny, int maxx, int maxy, Cell cell) const {
+    int i = 0;
+    for (int y = miny; y <= maxy; ++y) {
+      for (int x = minx; x <= maxx; ++x) {
+        if (get(x, y) == cell) {
+          ++i;
+        }
+      }
+    }
+    return i;
+  }
+  [[nodiscard]] int countArea(Vec2i min, Vec2i max, Cell cell) const {
+    return countArea(min.x, min.y, max.x, max.y, cell);
+  }
 };
 
 char getCharForCell(Cell cell);
