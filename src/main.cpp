@@ -2,12 +2,11 @@
 #include "solver.hpp"
 
 #include <algorithm>
-#include <cassert>
 #include <raylib.h>
 
 // static_assert(__cplusplus == 201703L, "Not C++17");
 
-Color getColorForcell(Cell cell) {
+Color getColorForCell(Cell cell) {
   switch (cell) {
   case Cell::Obstacle:
     return Color{180, 180, 180, 255};
@@ -37,7 +36,7 @@ void drawGrid(const Grid& grid, int posX, int posY, int width, int height) {
       int startY = posY + ((j * cellHeight) / grid.height);
       int endY = posY + (((j + 1) * cellHeight) / grid.height);
       Cell cell = grid.get(i, j);
-      DrawRectangle(startX, startY, endX - startX, endY - startY, getColorForcell(cell));
+      DrawRectangle(startX, startY, endX - startX, endY - startY, getColorForCell(cell));
     }
   }
 
