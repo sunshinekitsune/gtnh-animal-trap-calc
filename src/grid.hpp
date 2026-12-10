@@ -4,7 +4,6 @@
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
-#include <raylib.h>
 #include <vector>
 
 struct Vec2i {
@@ -75,11 +74,5 @@ struct Grid {
     return countArea(min.x, min.y, max.x, max.y, cell);
   }
 };
-
-char getCharForCell(Cell cell);
-
-Color getColorForcell(Cell cell);
-
-void printGrid(const Grid& grid);
 
 Grid makeGrid(int width, int height, int padding, Cell innerCell, Cell outerCell);
