@@ -2,6 +2,7 @@
 #include "solver.hpp"
 
 #include <algorithm>
+#include <optional>
 #include <raylib.h>
 
 // static_assert(__cplusplus == 201703L, "Not C++17");
@@ -21,20 +22,60 @@ Color getColorForCell(Cell cell) {
   }
 }
 
+struct RectI {
+  int x;
+  int y;
+  int width;
+  int height;
+};
+
+RectI cellToRectI(const Grid& grid, Vec2i cellPos, int posX, int posY, int width, int height) {
+  const int spanX = width - 1;
+  const int spanY = height - 1;
+  const int startX = posX + ((cellPos.x * spanX) / grid.width);
+  const int endX = posX + (((cellPos.x + 1) * spanX) / grid.width);
+  const int startY = posY + ((cellPos.y * spanY) / grid.height);
+  const int endY = posY + (((cellPos.y + 1) * spanY) / grid.height);
+  return RectI{
+      startX,
+      startY,
+      endX - startX,
+      endY - startY,
+  };
+}
+
+std::optional<Vec2i> mouseToGridCellPos(
+    const Grid& grid, int mouseX, int mouseY, int posX, int posY, int width, int height) {
+  if (width <= 1 || height <= 1 || mouseX < posX || mouseX >= posX + width || mouseY < posY ||
+      mouseY >= posY + height) {
+    return std::nullopt;
+  }
+
+  mouseX -= posX;
+  mouseY -= posY;
+  const int spanX = width - 1;
+  const int spanY = height - 1;
+
+  return Vec2i{
+      std::min((((mouseX + 1) * grid.width) - 1) / spanX, grid.width - 1),
+      std::min((((mouseY + 1) * grid.height) - 1) / spanY, grid.height - 1),
+  };
+}
+
 void drawGrid(const Grid& grid, int posX, int posY, int width, int height) {
-  if (grid.width <= 0 || grid.height <= 0 || width <= 0 || height <= 0) {
+  if (grid.width <= 1 || grid.height <= 1 || width <= 1 || height <= 1) {
     return;
   }
 
-  int cellWidth = width - 1;
-  int cellHeight = height - 1;
+  const int spanX = width - 1;
+  const int spanY = height - 1;
 
   for (int i = 0; i < grid.width; ++i) {
-    int startX = posX + ((i * cellWidth) / grid.width);
-    int endX = posX + (((i + 1) * cellWidth) / grid.width);
+    const int startX = posX + ((i * spanX) / grid.width);
+    const int endX = posX + (((i + 1) * spanX) / grid.width);
     for (int j = 0; j < grid.height; ++j) {
-      int startY = posY + ((j * cellHeight) / grid.height);
-      int endY = posY + (((j + 1) * cellHeight) / grid.height);
+      const int startY = posY + ((j * spanY) / grid.height);
+      const int endY = posY + (((j + 1) * spanY) / grid.height);
       Cell cell = grid.get(i, j);
       DrawRectangle(startX, startY, endX - startX, endY - startY, getColorForCell(cell));
     }
@@ -42,43 +83,74 @@ void drawGrid(const Grid& grid, int posX, int posY, int width, int height) {
 
   constexpr Color borderColor{0, 0, 0, 255};
   for (int i = 0; i <= grid.width; ++i) {
-    int x = posX + ((i * cellWidth) / grid.width);
+    const int x = posX + ((i * spanX) / grid.width);
     DrawRectangle(x, posY, 1, height, borderColor);
   }
   for (int j = 0; j <= grid.height; ++j) {
-    int y = posY + ((j * cellHeight) / grid.height);
+    const int y = posY + ((j * spanY) / grid.height);
     DrawRectangle(posX, y, width, 1, borderColor);
   }
 }
 
 int main() {
-  Grid grid = makeGrid(32, 32, 2, Cell::Candidate, Cell::Obstacle);
-  Grid solvedGrid = solve(grid);
+  Grid grid = makeGrid(32, 67, 2, Cell::Candidate, Cell::Obstacle);
 
-  SetConfigFlags(/*FLAG_MSAA_4X_HINT | */ FLAG_WINDOW_RESIZABLE);
+  SetConfigFlags(/*FLAG_MSAA_4X_HINT | */ FLAG_VSYNC_HINT | FLAG_WINDOW_RESIZABLE);
   // SetTextureFilter(font.texture, TEXTURE_FILTER_BILINEAR);
   InitWindow(800, 1000, "GTNH Animal Trap Calculator");
   SetWindowMinSize(400, 400);
-  SetTargetFPS(60);
+
+  Cell brush = Cell::Obstacle;
 
   while (!WindowShouldClose()) {
     const int screenWidth = GetScreenWidth();
     const int screenHeight = GetScreenHeight();
+    const int mouseX = GetMouseX();
+    const int mouseY = GetMouseY();
 
     const int width = static_cast<int>(static_cast<float>(screenWidth) * 0.9F);
     const int height = static_cast<int>(static_cast<float>(screenHeight) * 0.9F);
-
-    const int cellSize =
-        std::max(1, std::min(width / solvedGrid.width, height / solvedGrid.height));
-
-    const int gridWidth = cellSize * solvedGrid.width;
-    const int gridHeight = cellSize * solvedGrid.height;
+    const int cellSize = std::max(1, std::min(width / grid.width, height / grid.height));
+    const int gridWidth = cellSize * grid.width;
+    const int gridHeight = cellSize * grid.height;
     const int x = (screenWidth - gridWidth) / 2;
     const int y = (screenHeight - gridHeight) / 2;
 
+    if (IsKeyPressed(KEY_ONE)) {
+      brush = Cell::Obstacle;
+    }
+    if (IsKeyPressed(KEY_TWO)) {
+      brush = Cell::Grass;
+    }
+    if (IsKeyPressed(KEY_THREE)) {
+      brush = Cell::Candidate;
+    }
+    if (IsKeyPressed(KEY_FOUR)) {
+      brush = Cell::Trap;
+    }
+
+    const auto hovered = mouseToGridCellPos(grid, mouseX, mouseY, x, y, gridWidth, gridHeight);
+    if (hovered) {
+      if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
+        grid.set(*hovered, brush);
+      }
+    }
+
+    if (IsKeyPressed(KEY_R)) {
+      grid = makeGrid(16, 16, 2, Cell::Candidate, Cell::Obstacle);
+    }
+
+    if (IsKeyPressed(KEY_SPACE)) {
+      grid = solve(grid);
+    }
+
     BeginDrawing();
     ClearBackground(Color{28, 28, 28, 255});
-    drawGrid(solvedGrid, x, y, gridWidth, gridHeight);
+    drawGrid(grid, x, y, gridWidth, gridHeight);
+    if (hovered) {
+      const RectI r = cellToRectI(grid, *hovered, x, y, gridWidth, gridHeight);
+      DrawRectangle(r.x, r.y, r.width, r.height, Color{255, 255, 255, 67});
+    }
     EndDrawing();
   }
 
