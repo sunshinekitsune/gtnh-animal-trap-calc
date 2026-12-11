@@ -93,7 +93,7 @@ void drawGrid(const Grid& grid, int posX, int posY, int width, int height) {
 }
 
 int main() {
-  Grid grid = makeGrid(32, 67, 2, Cell::Candidate, Cell::Obstacle);
+  Grid grid = makeGrid(12, 12, 2, Cell::Candidate, Cell::Obstacle);
 
   SetConfigFlags(/*FLAG_MSAA_4X_HINT | */ FLAG_VSYNC_HINT | FLAG_WINDOW_RESIZABLE);
   // SetTextureFilter(font.texture, TEXTURE_FILTER_BILINEAR);
@@ -137,10 +137,10 @@ int main() {
     }
 
     if (IsKeyPressed(KEY_R)) {
-      grid = makeGrid(16, 16, 2, Cell::Candidate, Cell::Obstacle);
+      grid = makeGrid(32, 32, 2, Cell::Candidate, Cell::Obstacle);
     }
 
-    if (IsKeyPressed(KEY_SPACE)) {
+    if (IsKeyPressed(KEY_SPACE) && isGridValid(grid)) {
       grid = solve(grid);
     }
 
