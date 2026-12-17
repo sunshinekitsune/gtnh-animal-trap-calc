@@ -63,8 +63,10 @@ hoveredCell(const Grid& grid, RectI bounds, Vec2i mouse) noexcept {
     return std::nullopt;
   }
 
-  return Vec2i{cellAtPixel(x, bounds.width, grid.width),
-               cellAtPixel(y, bounds.height, grid.height)};
+  return Vec2i{
+      cellAtPixel(x, bounds.width, grid.width),
+      cellAtPixel(y, bounds.height, grid.height),
+  };
 }
 
 void drawCell(const Grid& grid, RectI bounds, Vec2i position, Color color) {

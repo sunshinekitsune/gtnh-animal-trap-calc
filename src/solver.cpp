@@ -291,7 +291,7 @@ runParallelSearch(const Grid& grid, const std::vector<Vec2i>& candidates, int an
 [[nodiscard]] Grid runExactSearch(const Grid& grid, const std::vector<Vec2i>& candidates) {
   SearchState state{grid, candidates, grid, 0};
   searchPlacements(state, 0, 0);
-  return std::move(state.bestGrid);
+  return state.bestGrid;
 }
 
 } // namespace
