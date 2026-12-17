@@ -4,6 +4,7 @@
 
 #include <cstddef>
 
-bool isGridValid(const Grid& grid);
+[[nodiscard]] bool isGridValid(const Grid& grid) noexcept;
 
-Grid solve(const Grid& grid, std::size_t heuristicThreshold = 20, int annealingIterations = 5000);
+[[nodiscard]] Grid
+solve(const Grid& grid, std::size_t heuristicThreshold = 20, int annealingIterations = 5000);

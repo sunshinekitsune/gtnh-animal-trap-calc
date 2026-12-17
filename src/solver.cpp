@@ -10,6 +10,7 @@
 #include <future>
 #include <random>
 #include <thread>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -35,17 +36,20 @@ constexpr std::array cardinalOffsets{
     Vec2i{-2, 0},
 };
 
-bool checkCardinalGrass(const Grid& grid, int x, int y, int threshold = 5) {
-  assert(grid.inBounds(x, y));
-  assert(threshold > 0);
-
+[[nodiscard]] bool checkCardinalGrass(const Grid& grid, Vec2i position) noexcept {
+  assert(grid.inBounds(position));
+  constexpr int requiredGrassCells = 5;
   int i = 0;
-  for (const auto& offset : cardinalOffsets) {
-    int ox = x + offset.x;
-    int oy = y + offset.y;
-    if (grid.inBounds(ox, oy)) {
-      Cell cell = grid.get(ox, oy);
-      if ((cell == Cell::Grass || cell == Cell::Candidate) && (++i == threshold)) {
+  for (const Vec2i offset : cardinalOffsets) {
+    const int nx = position.x + offset.x;
+    const int ny = position.y + offset.y;
+    if (!grid.inBounds(nx, ny)) {
+      continue;
+    }
+    const Cell cell = grid.get(nx, ny);
+    if (cell == Cell::Grass || cell == Cell::Candidate) {
+      ++i;
+      if (i == requiredGrassCells) {
         return true;
       }
     }
@@ -53,20 +57,21 @@ bool checkCardinalGrass(const Grid& grid, int x, int y, int threshold = 5) {
   return false;
 }
 
-bool canKeepTrapAt(const Grid& grid, Vec2i position) {
-  if (!checkCardinalGrass(grid, position.x, position.y)) {
+[[nodiscard]] bool canKeepTrapAt(const Grid& grid, Vec2i position) noexcept {
+  if (!checkCardinalGrass(grid, position)) {
     return false;
   }
 
-  return std::all_of(cardinalOffsets.begin(), cardinalOffsets.end(), [&](const Vec2i& offset) {
-    int nx = position.x + offset.x;
-    int ny = position.y + offset.y;
-    return !grid.inBounds(nx, ny) || grid.get(nx, ny) != Cell::Trap ||
-           checkCardinalGrass(grid, nx, ny);
-  });
+  return std::all_of(
+      cardinalOffsets.begin(), cardinalOffsets.end(), [&grid, position](const Vec2i& offset) {
+        const int nx = position.x + offset.x;
+        const int ny = position.y + offset.y;
+        return !grid.inBounds(nx, ny) || grid.get(nx, ny) != Cell::Trap ||
+               checkCardinalGrass(grid, {nx, ny});
+      });
 }
 
-int greedyFill(Grid& grid, std::vector<Vec2i>& candidates, std::mt19937& rng) {
+[[nodiscard]] int greedyFill(Grid& grid, std::vector<Vec2i>& candidates, std::mt19937& rng) {
   int trapsAdded = 0;
   std::shuffle(candidates.begin(), candidates.end(), rng);
   for (const Vec2i& position : candidates) {
@@ -84,7 +89,7 @@ int greedyFill(Grid& grid, std::vector<Vec2i>& candidates, std::mt19937& rng) {
   return trapsAdded;
 }
 
-void search(SearchState& state, std::size_t index, int currentTraps) {
+void searchPlacements(SearchState& state, std::size_t index, int currentTraps) {
   if (index == state.candidates.size()) {
     assert(isGridValid(state.grid));
     if (currentTraps > state.bestTraps) {
@@ -94,26 +99,28 @@ void search(SearchState& state, std::size_t index, int currentTraps) {
     return;
   }
 
-  if (currentTraps + static_cast<int>(state.candidates.size() - index) <= state.bestTraps) {
+  const int remainingCandidates = static_cast<int>(state.candidates.size() - index);
+  if (currentTraps + remainingCandidates <= state.bestTraps) {
     return;
   }
 
-  Vec2i position = state.candidates[index];
+  const Vec2i position = state.candidates[index];
   state.grid.set(position, Cell::Trap);
   if (canKeepTrapAt(state.grid, position)) {
-    search(state, index + 1, currentTraps + 1);
+    searchPlacements(state, index + 1, currentTraps + 1);
   }
+
   state.grid.set(position, Cell::Candidate);
 
-  search(state, index + 1, currentTraps);
+  searchPlacements(state, index + 1, currentTraps);
 }
 
-int ruinRegion(Grid& grid, Vec2i center, int radius) {
+[[nodiscard]] int ruinRegion(Grid& grid, Vec2i center, int radius) noexcept {
   int trapsRemoved = 0;
   for (int dy = -radius; dy <= radius; ++dy) {
     for (int dx = -radius; dx <= radius; ++dx) {
-      int nx = center.x + dx;
-      int ny = center.y + dy;
+      const int nx = center.x + dx;
+      const int ny = center.y + dy;
       if (grid.inBounds(nx, ny) && grid.get(nx, ny) == Cell::Trap) {
         grid.set(nx, ny, Cell::Candidate);
         ++trapsRemoved;
@@ -123,75 +130,76 @@ int ruinRegion(Grid& grid, Vec2i center, int radius) {
   return trapsRemoved;
 }
 
-int greedyFillRegion(
+[[nodiscard]] int greedyFillRegion(
     Grid& grid, Vec2i center, int radius, std::vector<Vec2i>& localCandidates, std::mt19937& rng) {
   localCandidates.clear();
   for (int y = -radius; y <= radius; ++y) {
     for (int x = -radius; x <= radius; ++x) {
-      int nx = center.x + x;
-      int ny = center.y + y;
+      const int nx = center.x + x;
+      const int ny = center.y + y;
       if (grid.inBounds(nx, ny) && grid.get(nx, ny) == Cell::Candidate) {
-        localCandidates.push_back(Vec2i{nx, ny});
+        localCandidates.push_back({nx, ny});
       }
     }
   }
   return greedyFill(grid, localCandidates, rng);
 }
 
-bool optimize(Grid& grid, const std::vector<Vec2i>& patch) {
+[[nodiscard]] bool optimizePatch(Grid& grid, const std::vector<Vec2i>& patch) {
   Grid before = grid;
   int beforeTraps = 0;
   for (const Vec2i& position : patch) {
     if (grid.get(position) == Cell::Trap) {
-      beforeTraps++;
+      ++beforeTraps;
     }
-    grid.set(position, Cell::Candidate);
+    before.set(position, Cell::Candidate);
   }
 
-  SearchState state{grid, patch, before, beforeTraps};
-  search(state, 0, 0);
-  grid = state.bestGrid;
+  SearchState state{std::move(before), patch, grid, beforeTraps};
+  searchPlacements(state, 0, 0);
+  grid = std::move(state.bestGrid);
   return state.bestTraps > beforeTraps;
 }
 
-Grid runSimulatedAnnealing(const Grid& initialGrid,
-                           std::vector<Vec2i>& candidates,
-                           int iterations,
-                           std::mt19937& rng) {
+[[nodiscard]] Grid runSimulatedAnnealing(const Grid& initialGrid,
+                                         std::vector<Vec2i>& candidates,
+                                         int iterations,
+                                         std::mt19937& rng) {
   Grid currentGrid = initialGrid;
 
-  greedyFill(currentGrid, candidates, rng);
-  int currentTraps = currentGrid.count(Cell::Trap);
+  int currentTraps = initialGrid.count(Cell::Trap) + greedyFill(currentGrid, candidates, rng);
 
   Grid bestGrid = currentGrid;
   int bestTraps = currentTraps;
 
   constexpr int ruinRadius = 2;
-  constexpr std::size_t localWidth = (2 * (ruinRadius + 2)) + 1;
+  constexpr int refillRadius = ruinRadius + 2;
+  constexpr std::size_t localWidth = (2 * refillRadius) + 1;
   constexpr std::size_t maxLocalCells = localWidth * localWidth;
   std::vector<Vec2i> localCandidates;
   localCandidates.reserve(maxLocalCells);
 
   std::uniform_int_distribution<std::size_t> pickIndex(0, candidates.size() - 1);
   std::uniform_real_distribution<double> pickProbability(0, 1);
-  double startTemperature = 1.5;
-  double endTemperature = 0.05;
+  constexpr double startTemperature = 1.5;
+  constexpr double endTemperature = 0.05;
   for (int i = 0; i < iterations; ++i) {
-    double progress = static_cast<double>(i) / static_cast<double>(iterations - 1);
-    double temperature = startTemperature * std::pow(endTemperature / startTemperature, progress);
+    const double progress = static_cast<double>(i) / static_cast<double>(iterations - 1);
+    const double temperature =
+        startTemperature * std::pow(endTemperature / startTemperature, progress);
 
     Grid attempt = currentGrid;
-    Vec2i center = candidates[pickIndex(rng)];
-    int removed = ruinRegion(attempt, center, ruinRadius);
-    int added = greedyFillRegion(attempt, center, ruinRadius + 2, localCandidates, rng);
-    int attemptTraps = currentTraps - removed + added;
+    const Vec2i center = candidates[pickIndex(rng)];
+    const int removed = ruinRegion(attempt, center, ruinRadius);
+    const int added = greedyFillRegion(attempt, center, refillRadius, localCandidates, rng);
+    const int attemptTraps = currentTraps - removed + added;
 
-    int delta = attemptTraps - currentTraps;
+    const int delta = attemptTraps - currentTraps;
     if (delta >= 0 || pickProbability(rng) < std::exp(static_cast<double>(delta) / temperature)) {
-      currentGrid = attempt;
+      currentGrid = std::move(attempt);
       currentTraps = attemptTraps;
       if (attemptTraps > bestTraps) {
-        bestGrid = attempt;
+        bestGrid = currentGrid;
         bestTraps = attemptTraps;
       }
     }
@@ -201,11 +209,11 @@ Grid runSimulatedAnnealing(const Grid& initialGrid,
 }
 
 void collectWindowPatch(
-    Grid& grid, int startX, int startY, int windowSize, std::vector<Vec2i>& patch) {
+    const Grid& grid, int startX, int startY, int windowSize, std::vector<Vec2i>& patch) {
   patch.clear();
   for (int wy = startY; wy < startY + windowSize; ++wy) {
     for (int wx = startX; wx < startX + windowSize; ++wx) {
-      Cell c = grid.get(wx, wy);
+      const Cell c = grid.get(wx, wy);
       if (c == Cell::Trap || c == Cell::Candidate) {
         patch.push_back(Vec2i{wx, wy});
       }
@@ -213,7 +221,7 @@ void collectWindowPatch(
   }
 }
 
-bool runPolishPass(Grid& grid, int optimizationWindow, std::vector<Vec2i>& patch) {
+[[nodiscard]] bool runPolishPass(Grid& grid, int optimizationWindow, std::vector<Vec2i>& patch) {
   if (grid.width < optimizationWindow || grid.height < optimizationWindow) {
     return false;
   }
@@ -222,7 +230,7 @@ bool runPolishPass(Grid& grid, int optimizationWindow, std::vector<Vec2i>& patch
   for (int y = 0; y <= grid.height - optimizationWindow; ++y) {
     for (int x = 0; x <= grid.width - optimizationWindow; ++x) {
       collectWindowPatch(grid, x, y, optimizationWindow, patch);
-      if (!patch.empty() && optimize(grid, patch)) {
+      if (!patch.empty() && optimizePatch(grid, patch)) {
         improved = true;
       }
     }
@@ -241,7 +249,8 @@ void polishWithSlidingWindow(Grid& grid, int optimizationWindow = 4) {
   }
 }
 
-Grid runHeuristicWorker(const Grid& grid, std::vector<Vec2i> candidates, int iterations) {
+[[nodiscard]] Grid
+runHeuristicWorker(const Grid& grid, std::vector<Vec2i> candidates, int iterations) {
   std::random_device device;
   std::mt19937 rng(device());
 
@@ -250,12 +259,47 @@ Grid runHeuristicWorker(const Grid& grid, std::vector<Vec2i> candidates, int ite
   return result;
 }
 
+[[nodiscard]] Grid
+runParallelSearch(const Grid& grid, const std::vector<Vec2i>& candidates, int annealingIterations) {
+  constexpr unsigned int fallbackWorkers = 4;
+  constexpr unsigned int maximumWorkers = 8;
+  const unsigned int threads = std::thread::hardware_concurrency();
+  const unsigned int workerCount =
+      threads == 0 ? fallbackWorkers : std::min(threads, maximumWorkers);
+
+  std::vector<std::future<Grid>> futures;
+  futures.reserve(workerCount);
+  for (unsigned int worker = 0; worker < workerCount; ++worker) {
+    futures.push_back(std::async(std::launch::async, [&grid, &candidates, annealingIterations] {
+      return runHeuristicWorker(grid, candidates, annealingIterations);
+    }));
+  }
+
+  Grid bestGrid = futures.front().get();
+  int bestTraps = bestGrid.count(Cell::Trap);
+  for (std::size_t worker = 1; worker < futures.size(); ++worker) {
+    Grid proposal = futures[worker].get();
+    const int trapCount = proposal.count(Cell::Trap);
+    if (trapCount > bestTraps) {
+      bestTraps = trapCount;
+      bestGrid = std::move(proposal);
+    }
+  }
+  return bestGrid;
+}
+
+[[nodiscard]] Grid runExactSearch(const Grid& grid, const std::vector<Vec2i>& candidates) {
+  SearchState state{grid, candidates, grid, 0};
+  searchPlacements(state, 0, 0);
+  return std::move(state.bestGrid);
+}
+
 } // namespace
 
-bool isGridValid(const Grid& grid) {
+bool isGridValid(const Grid& grid) noexcept {
   for (int y = 0; y < grid.height; ++y) {
     for (int x = 0; x < grid.width; ++x) {
-      if (grid.get(x, y) == Cell::Trap && !checkCardinalGrass(grid, x, y)) {
+      if (grid.get(x, y) == Cell::Trap && !checkCardinalGrass(grid, {x, y})) {
         return false;
       }
     }
@@ -275,32 +319,9 @@ Grid solve(const Grid& grid, std::size_t heuristicThreshold, int annealingIterat
     }
   }
 
-  Grid bestGrid = grid;
-  if (candidateCells.size() <= heuristicThreshold) {
-    SearchState state{grid, candidateCells, grid, 0};
-    search(state, 0, 0);
-    bestGrid = state.bestGrid;
-  } else {
-    unsigned int threads = std::thread::hardware_concurrency();
-    unsigned int iterations = threads == 0 ? 4 : static_cast<unsigned int>(std::min(threads, 8U));
-    std::vector<std::future<Grid>> futures;
-    futures.reserve(iterations);
-    for (unsigned int i = 0; i < iterations; ++i) {
-      futures.push_back(std::async(std::launch::async, [&] {
-        return runHeuristicWorker(grid, candidateCells, annealingIterations);
-      }));
-    }
-
-    int bestTraps = -1;
-    for (std::future<Grid>& future : futures) {
-      Grid proposal = future.get();
-      int traps = proposal.count(Cell::Trap);
-      if (traps > bestTraps) {
-        bestTraps = traps;
-        bestGrid = proposal;
-      }
-    }
-  }
+  Grid bestGrid = candidateCells.size() <= heuristicThreshold
+                      ? runExactSearch(grid, candidateCells)
+                      : runParallelSearch(grid, candidateCells, annealingIterations);
 
   for (const Vec2i& position : candidateCells) {
     if (bestGrid.get(position) == Cell::Candidate) {
