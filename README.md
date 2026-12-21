@@ -1,6 +1,5 @@
 # gtnh-animal-trap-calc
-
-A C++17 layout optimizer for GregTech: New Horizons
+A C++17 animal trap layout optimizer for GregTech: New Horizons.
 
 
 ## Problem
