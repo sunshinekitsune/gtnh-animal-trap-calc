@@ -5,7 +5,10 @@
 #include <cctype>
 #include <charconv>
 #include <cstddef>
+#include <fstream>
 #include <optional>
+#include <sstream>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -101,4 +104,26 @@ std::optional<Grid> deserializeGrid(std::string_view text) {
   }
 
   return Grid{w, h, std::move(cells)};
+}
+
+void saveGridToFile(const Grid& grid, const std::string& path) {
+  std::ofstream out(path);
+  if (!out || !(out << serializeGrid(grid) << '\n')) {
+    throw std::runtime_error("could not write " + path);
+  }
+}
+
+Grid loadGridFromFile(const std::string& path) {
+  std::ifstream in(path);
+  if (!in) {
+    throw std::runtime_error("could not open file " + path);
+  }
+
+  std::ostringstream buffer;
+  buffer << in.rdbuf();
+  auto grid = deserializeGrid(buffer.str());
+  if (!grid) {
+    throw std::runtime_error("invalid layout in file " + path);
+  }
+  return std::move(*grid);
 }

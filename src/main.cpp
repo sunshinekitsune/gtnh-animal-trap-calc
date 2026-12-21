@@ -4,6 +4,7 @@
 #include "ui.hpp"
 
 #include <chrono>
+#include <exception>
 #include <future>
 #include <iostream>
 #include <optional>
@@ -19,6 +20,12 @@ struct SolveJob {
 
 int main() { // NOLINT(readability-function-cognitive-complexity)
   Grid inputGrid = makeGrid(12, 12, 2, Cell::Candidate, Cell::Obstacle);
+  try {
+    inputGrid = loadGridFromFile("autosave.txt");
+    std::cout << "[ui] Loaded autosave.txt\n";
+  } catch (const std::exception& e) {
+    std::cout << "[ui] Starting fresh (" << e.what() << ")\n";
+  }
   Grid solvedGrid = inputGrid;
 
   bool hasSolved = false;
@@ -191,5 +198,13 @@ int main() { // NOLINT(readability-function-cognitive-complexity)
   }
 
   CloseWindow();
+
+  try {
+    saveGridToFile(inputGrid, "autosave.txt");
+    std::cout << "[ui] Saved autosave.txt\n";
+  } catch (const std::exception& e) {
+    std::cerr << "[ui] Autosave failed: " << e.what() << '\n';
+  }
+
   return 0;
 }

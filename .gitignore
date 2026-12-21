@@ -12,3 +12,5 @@ cmake-build-*/
 *.o
 
 CMakeUserPresets.json
+
+autosave.txt
