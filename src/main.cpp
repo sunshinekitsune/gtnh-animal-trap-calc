@@ -1,4 +1,5 @@
 #include "grid.hpp"
+#include "serialize.hpp"
 #include "solver.hpp"
 #include "ui.hpp"
 
@@ -7,6 +8,7 @@
 #include <optional>
 #include <ratio>
 #include <raylib.h>
+#include <utility>
 
 struct SolveJob {
   std::future<Grid> future;
@@ -107,6 +109,19 @@ int main() { // NOLINT(readability-function-cognitive-complexity)
           std::async(std::launch::async, [copy = inputGrid] { return solve(copy); }),
           std::chrono::steady_clock::now(),
       };
+    }
+
+    if (IsKeyPressed(KEY_C)) {
+      SetClipboardText(serializeGrid(inputGrid).c_str());
+    }
+    if (IsKeyPressed(KEY_V)) {
+      if (const char* clip = GetClipboardText()) {
+        if (auto imported = deserializeGrid(clip)) {
+          inputGrid = std::move(*imported);
+          solvedOutdated = true;
+          editedWhileSolving = true;
+        }
+      }
     }
 
     BeginDrawing();

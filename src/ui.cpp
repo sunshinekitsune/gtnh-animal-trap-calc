@@ -142,7 +142,7 @@ void drawTopBar(int screenWidth, Cell activeBrush, int gridWidth, int gridHeight
   const int sizeW = MeasureText(sizeText, 20);
   DrawText(sizeText, screenWidth - mx - sizeW, r1y + 5, 20, RAYWHITE);
 
-  DrawText("[ARROW KEYS] Resize  |  [SPACE] Solve  |  [R] Reset",
+  DrawText("[ARROW KEYS] Resize  |  [SPACE] Solve  |  [R] Reset  |  [C] Copy  |  [V] Paste",
            mx,
            r1y + bh + 8,
            20,
