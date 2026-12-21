@@ -35,8 +35,10 @@ Color getColorForCell(Cell cell) noexcept {
     return UIColors::candidate;
   case Cell::Trap:
     return UIColors::trap;
+  case Cell::Invalid:
+    return UIColors::invalid;
   }
-  return UIColors::invalid;
+  return UIColors::unknown;
 }
 
 std::optional<Vec2i> hoveredCell(const Grid& grid, RectI bounds, Vec2i mouse) noexcept {

@@ -101,7 +101,7 @@ int main() { // NOLINT(readability-function-cognitive-complexity)
       }
     }
 
-    if (IsKeyPressed(KEY_SPACE) && !activeSolve && isGridValid(inputGrid)) {
+    if (IsKeyPressed(KEY_SPACE) && !activeSolve && setInvalidTraps(inputGrid)) {
       editedWhileSolving = false;
       activeSolve = SolveJob{
           std::async(std::launch::async, [copy = inputGrid] { return solve(copy); }),
@@ -136,14 +136,14 @@ int main() { // NOLINT(readability-function-cognitive-complexity)
       DrawRectangle(
           rightBounds.x, rightBounds.y, rightBounds.width, rightBounds.height, Color{0, 0, 0, 140});
 
-      const char* msg = "Layout changed. Press [SPACE] to solve";
+      const char* msg;
       Color msgColor = RAYWHITE;
       if (activeSolve) {
         msg = "Running solver...";
       } else if (!inputValid) {
-        msg = "Invalid manual layout!";
+        msg = "Invalid layout!";
         msgColor = UIColors::invalid;
-      } else if (!hasSolved) {
+      } else {
         msg = "Press [SPACE] to solve";
       }
 

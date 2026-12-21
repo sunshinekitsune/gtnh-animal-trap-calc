@@ -16,7 +16,8 @@ inline constexpr Color obstacle{180, 180, 180, 255};
 inline constexpr Color grass{83, 127, 72, 255};
 inline constexpr Color candidate{107, 149, 202, 255};
 inline constexpr Color trap{103, 60, 13, 255};
-inline constexpr Color invalid{255, 0, 0, 255};
+inline constexpr Color invalid{255, 0, 0, 200};
+inline constexpr Color unknown{255, 255, 0, 255};
 
 // ui colors
 inline constexpr Color badgeBg{46, 46, 52, 255};

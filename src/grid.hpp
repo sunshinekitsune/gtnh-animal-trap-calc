@@ -11,7 +11,7 @@ struct Vec2i {
   int y;
 };
 
-enum class Cell : std::uint8_t { Obstacle, Grass, Candidate, Trap };
+enum class Cell : std::uint8_t { Obstacle, Grass, Candidate, Trap, Invalid };
 
 struct Grid {
   int width;
