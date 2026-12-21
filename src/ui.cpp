@@ -38,17 +38,6 @@ Color getColorForCell(Cell cell) noexcept {
   return UIColors::invalid;
 }
 
-RectI centeredGridBounds(const Grid& grid, Vec2i screenSize) noexcept {
-  constexpr float screenFraction = 0.9F;
-  const int availableWidth = static_cast<int>(static_cast<float>(screenSize.x) * screenFraction);
-  const int availableHeight = static_cast<int>(static_cast<float>(screenSize.y) * screenFraction);
-  const int cellSize =
-      std::max(1, std::min(availableWidth / grid.width, availableHeight / grid.height));
-  const int width = cellSize * grid.width;
-  const int height = cellSize * grid.height;
-  return {(screenSize.x - width) / 2, (screenSize.y - height) / 2, width, height};
-}
-
 std::optional<Vec2i> hoveredCell(const Grid& grid, RectI bounds, Vec2i mouse) noexcept {
   const int x = mouse.x - bounds.x;
   const int y = mouse.y - bounds.y;
