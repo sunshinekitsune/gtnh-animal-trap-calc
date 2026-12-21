@@ -9,6 +9,10 @@
 struct Vec2i {
   int x;
   int y;
+
+  [[nodiscard]] constexpr Vec2i operator+(Vec2i other) const noexcept {
+    return Vec2i{x + other.x, y + other.y};
+  }
 };
 
 enum class Cell : std::uint8_t { Obstacle, Grass, Candidate, Trap, Invalid };

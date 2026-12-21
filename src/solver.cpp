@@ -46,10 +46,9 @@ constexpr int requiredGrassCells = 5;
 
   return std::all_of(
       cardinalOffsets.begin(), cardinalOffsets.end(), [&grid, position](const Vec2i& offset) {
-        const int nx = position.x + offset.x;
-        const int ny = position.y + offset.y;
-        return !grid.inBounds(nx, ny) || grid.get(nx, ny) != Cell::Trap ||
-               countCardinalGrass(grid, {nx, ny}) >= requiredGrassCells;
+        const Vec2i neighbor = position + offset;
+        return !grid.inBounds(neighbor) || grid.get(neighbor) != Cell::Trap ||
+               countCardinalGrass(grid, neighbor) >= requiredGrassCells;
       });
 }
 
@@ -288,12 +287,11 @@ int countCardinalGrass(const Grid& grid, Vec2i position) noexcept {
   assert(grid.inBounds(position));
   int count = 0;
   for (const Vec2i offset : cardinalOffsets) {
-    const int nx = position.x + offset.x;
-    const int ny = position.y + offset.y;
-    if (!grid.inBounds(nx, ny)) {
+    const Vec2i neighbor = position + offset;
+    if (!grid.inBounds(neighbor)) {
       continue;
     }
-    const Cell cell = grid.get(nx, ny);
+    const Cell cell = grid.get(neighbor);
     if (cell == Cell::Grass || cell == Cell::Candidate) {
       ++count;
     }
