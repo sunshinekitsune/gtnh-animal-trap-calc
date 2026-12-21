@@ -17,6 +17,10 @@ inline constexpr Color grass{83, 127, 72, 255};
 inline constexpr Color candidate{107, 149, 202, 255};
 inline constexpr Color trap{103, 60, 13, 255};
 inline constexpr Color invalid{255, 0, 0, 255};
+
+// ui colors
+inline constexpr Color badgeBg{46, 46, 52, 255};
+inline constexpr Color textMuted{170, 170, 178, 255};
 } // namespace UIColors
 
 struct RectI {
@@ -35,3 +39,5 @@ void drawCell(const Grid& grid, RectI bounds, Vec2i position, Color color);
 void drawGrid(const Grid& grid, RectI bounds);
 
 [[nodiscard]] RectI centeredGridBounds(const Grid& grid, RectI area) noexcept;
+
+void drawTopBar(int screenWidth, Cell activeBrush, int gridWidth, int gridHeight);

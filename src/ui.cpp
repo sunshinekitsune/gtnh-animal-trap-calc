@@ -3,6 +3,7 @@
 #include "grid.hpp"
 
 #include <algorithm>
+#include <array>
 #include <optional>
 #include <raylib.h>
 
@@ -89,4 +90,59 @@ RectI centeredGridBounds(const Grid& grid, RectI area) noexcept {
       w,
       h,
   };
+}
+
+void drawTopBar(int screenWidth, Cell activeBrush, int gridWidth, int gridHeight) {
+  struct BrushBadge {
+    Cell cell;
+    const char* label;
+  };
+
+  constexpr std::array<BrushBadge, 4> badges{
+      {
+          {Cell::Obstacle, "[1] Obstacle"},
+          {Cell::Grass, "[2] Grass"},
+          {Cell::Candidate, "[3] Candidate"},
+          {Cell::Trap, "[4] Trap"},
+      },
+  };
+
+  constexpr int mx = 24;
+  constexpr int r1y = 10;
+  constexpr int bh = 32;
+  constexpr int bf = 20;
+  constexpr int ss = 14;
+  int cx = mx;
+
+  for (const BrushBadge& badge : badges) {
+    const int textW = MeasureText(badge.label, bf);
+    const int badgeW = ss + textW + 22;
+
+    DrawRectangle(cx, r1y, badgeW, bh, UIColors::badgeBg);
+    DrawRectangle(cx + 6, r1y + ((bh - ss) / 2), ss, ss, getColorForCell(badge.cell));
+    DrawText(badge.label, cx + 12 + ss, r1y + ((bh - bf) / 2), bf, RAYWHITE);
+
+    if (badge.cell == activeBrush) {
+      DrawRectangleLinesEx(
+          Rectangle{
+              static_cast<float>(cx),
+              static_cast<float>(r1y),
+              static_cast<float>(badgeW),
+              static_cast<float>(bh),
+          },
+          2.0F,
+          RAYWHITE);
+    }
+    cx += badgeW + 8;
+  }
+
+  const char* sizeText = TextFormat("Layout Size: %dx%d", gridWidth, gridHeight);
+  const int sizeW = MeasureText(sizeText, 20);
+  DrawText(sizeText, screenWidth - mx - sizeW, r1y + 5, 20, RAYWHITE);
+
+  DrawText("[ARROW KEYS] Resize  |  [SPACE] Solve  |  [R] Reset",
+           mx,
+           r1y + bh + 8,
+           20,
+           UIColors::textMuted);
 }

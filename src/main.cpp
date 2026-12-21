@@ -55,24 +55,41 @@ int main() { // NOLINT(readability-function-cognitive-complexity)
 
     constexpr int margin = 24;
     constexpr int gap = 24;
-    constexpr int topOffset = 80;
+    constexpr int topOffset = 104;
     const int halfWidth = (GetScreenWidth() - (margin * 2) - gap) / 2;
     const int availHeight = GetScreenHeight() - topOffset - margin;
 
     const RectI leftArea{margin, topOffset, halfWidth, availHeight};
     const RectI rightArea{margin + halfWidth + gap, topOffset, halfWidth, availHeight};
-    const RectI leftBounds = centeredGridBounds(inputGrid, leftArea);
-    const RectI rightBounds = centeredGridBounds(solvedGrid, rightArea);
 
-    const bool resetRequested = IsKeyPressed(KEY_R);
-    if (resetRequested) {
-      inputGrid = makeGrid(12, 12, 2, Cell::Candidate, Cell::Obstacle);
+    int neww = inputGrid.width;
+    int newh = inputGrid.height;
+    if (IsKeyPressed(KEY_RIGHT) && neww < 64) {
+      ++neww;
+    }
+    if (IsKeyPressed(KEY_LEFT) && neww > 5) {
+      --neww;
+    }
+    if (IsKeyPressed(KEY_DOWN) && newh < 64) {
+      ++newh;
+    }
+    if (IsKeyPressed(KEY_UP) && newh > 5) {
+      --newh;
+    }
+
+    const bool isGridRebuilt =
+        IsKeyPressed(KEY_R) || neww != inputGrid.width || newh != inputGrid.height;
+    if (isGridRebuilt) {
+      inputGrid = makeGrid(neww, newh, 2, Cell::Candidate, Cell::Obstacle);
       solvedOutdated = true;
       editedWhileSolving = true;
     }
 
+    const RectI leftBounds = centeredGridBounds(inputGrid, leftArea);
+    const RectI rightBounds = centeredGridBounds(solvedGrid, rightArea);
+
     const auto hovered = hoveredCell(inputGrid, leftBounds, {GetMouseX(), GetMouseY()});
-    if (!resetRequested && hovered) {
+    if (!isGridRebuilt && hovered) {
       if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
         inputGrid.set(*hovered, brush);
         solvedOutdated = true;
@@ -94,6 +111,7 @@ int main() { // NOLINT(readability-function-cognitive-complexity)
 
     BeginDrawing();
     ClearBackground(UIColors::background);
+    drawTopBar(GetScreenWidth(), brush, inputGrid.width, inputGrid.height);
 
     drawGrid(inputGrid, leftBounds);
     if (hovered) {
@@ -101,7 +119,7 @@ int main() { // NOLINT(readability-function-cognitive-complexity)
     }
     drawGrid(solvedGrid, rightBounds);
 
-    DrawText("LMB: paint   RMB: erase", leftArea.x, topOffset - 28, 20, RAYWHITE);
+    DrawText("[LMB] paint  |  [RMB] erase", leftArea.x, topOffset - 28, 20, RAYWHITE);
     if (hasSolved) {
       DrawText(
           TextFormat("Traps: %d  |  Time: %.1f ms", solvedGrid.count(Cell::Trap), lastSolvedMS),
@@ -118,7 +136,7 @@ int main() { // NOLINT(readability-function-cognitive-complexity)
       DrawRectangle(
           rightBounds.x, rightBounds.y, rightBounds.width, rightBounds.height, Color{0, 0, 0, 140});
 
-      const char* msg = "Layout changed. Press SPACE to solve";
+      const char* msg = "Layout changed. Press [SPACE] to solve";
       Color msgColor = RAYWHITE;
       if (activeSolve) {
         msg = "Running solver...";
@@ -126,7 +144,7 @@ int main() { // NOLINT(readability-function-cognitive-complexity)
         msg = "Invalid manual layout!";
         msgColor = UIColors::invalid;
       } else if (!hasSolved) {
-        msg = "Press SPACE to solve";
+        msg = "Press [SPACE] to solve";
       }
 
       constexpr int fontSize = 20;
