@@ -28,8 +28,6 @@ struct RectI {
 
 [[nodiscard]] Color getColorForCell(Cell cell) noexcept;
 
-[[nodiscard]] RectI centeredGridBounds(const Grid& grid, Vec2i screenSize) noexcept;
-
 [[nodiscard]] std::optional<Vec2i>
 hoveredCell(const Grid& grid, RectI bounds, Vec2i mouse) noexcept;
 
