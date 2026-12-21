@@ -42,6 +42,7 @@ Operator overloading is used for Vec2i::operator+ for neighboring offset math an
 
 I use file I/O and exception handling to save the grid on program start and exit, as well as give the user a way to share it easily by copying the input grid layout to and from their clipboard.
 
+
 ## Keyboard Controls
 * `[1][2][3][4]`: Select brush (`Obstacle`, `Grass`, `Candidate`, `Trap`)
 * `[LMB]`: Paint
