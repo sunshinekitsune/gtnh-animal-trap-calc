@@ -32,7 +32,7 @@ How effecient!
 ## Concepts Used
 I used modern C++17 concepts such as but not limited to `[[nodiscard]]`, `noexcept`, `constexpr`, `std::optional`, `std::string_view`, `std::from_chars`.
 
-The grid is stored in a flat 1D buffer. For parrelization `std::async` and `std::future` make up a worker pool for non-blocking solving.
+The grid is stored in a flat 1D buffer. For parallelization `std::async` and `std::future` make up a worker pool for non-blocking solving.
 
 The graphics are rendered with Raylib using a custom side by side layout.
 
