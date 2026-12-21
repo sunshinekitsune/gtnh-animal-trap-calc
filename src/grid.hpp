@@ -13,7 +13,8 @@ struct Vec2i {
 
 enum class Cell : std::uint8_t { Obstacle, Grass, Candidate, Trap, Invalid };
 
-struct Grid {
+class Grid {
+public:
   int width;
   int height;
   std::vector<Cell> cells;
