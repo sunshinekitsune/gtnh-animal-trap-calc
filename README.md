@@ -10,7 +10,7 @@ In GTNH, Animal Traps only activate when at least 5 of their neighobring 8 cardi
 ## Approach
 For smaller boards with less than 21 candidates, I do an exact branch and bound search with upper bound and neighbor pruning.
 
-For larger boards I do parellel multistart simulated annealing with 5x5 ruin and local refill followed by a 4x4 exact sliding window polish on the solved board.
+For larger boards I do parallel multistart simulated annealing with 5x5 ruin and local refill followed by a 4x4 exact sliding window polish on the solved board.
 
 
 ## Example
