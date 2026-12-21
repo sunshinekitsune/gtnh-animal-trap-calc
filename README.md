@@ -41,7 +41,7 @@ The graphics are rendered with Raylib using a custom side by side layout.
 * `[1][2][3][4]`: Select brush (`Obstacle`, `Grass`, `Candidate`, `Trap`)
 * `[LMB]`: Paint
 * `[RMB]`: Erase
-* `[ARROW KEYS]`: Resize (`5×5` through`64×64`)
+* `[ARROW KEYS]`: Resize (`5×5` through `64×64`)
 * `[R]` Reset
 * `[SPACE]` Solve
 * `[C]`: Copy layout to clipboard
