@@ -35,3 +35,5 @@ hoveredCell(const Grid& grid, RectI bounds, Vec2i mouse) noexcept;
 
 void drawCell(const Grid& grid, RectI bounds, Vec2i position, Color color);
 void drawGrid(const Grid& grid, RectI bounds);
+
+[[nodiscard]] RectI centeredGridBounds(const Grid& grid, RectI area) noexcept;

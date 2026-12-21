@@ -89,3 +89,15 @@ void drawGrid(const Grid& grid, RectI bounds) {
     DrawRectangle(bounds.x, y, bounds.width, 1, UIColors::gridBorder);
   }
 }
+
+RectI centeredGridBounds(const Grid& grid, RectI area) noexcept {
+  const int cellSize = std::max(1, std::min(area.width / grid.width, area.height / grid.height));
+  const int w = cellSize * grid.width;
+  const int h = cellSize * grid.height;
+  return {
+      area.x + ((area.width - w) / 2),
+      area.y + ((area.height - h) / 2),
+      w,
+      h,
+  };
+}
