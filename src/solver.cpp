@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <future>
 #include <iostream>
+#include <memory>
 #include <random>
 #include <thread>
 #include <utility>
@@ -283,6 +284,14 @@ runParallelSearch(const Grid& grid, const std::vector<Vec2i>& candidates, int an
 
 } // namespace
 
+Grid ExactSolver::solveGrid(const Grid& grid, const std::vector<Vec2i>& candidates) const {
+  return runExactSearch(grid, candidates);
+}
+
+Grid HeuristicSolver::solveGrid(const Grid& grid, const std::vector<Vec2i>& candidates) const {
+  return runParallelSearch(grid, candidates, iterations);
+}
+
 int countCardinalGrass(const Grid& grid, Vec2i position) noexcept {
   assert(grid.inBounds(position));
   int count = 0;
@@ -345,9 +354,13 @@ Grid solve(const Grid& grid, std::size_t heuristicThreshold, int annealingIterat
             << (candidateCells.size() <= heuristicThreshold ? "exact search" : "parallel SA+LNS")
             << '\n';
 
-  Grid bestGrid = candidateCells.size() <= heuristicThreshold
-                      ? runExactSearch(grid, candidateCells)
-                      : runParallelSearch(grid, candidateCells, annealingIterations);
+  std::unique_ptr<Solver> solver;
+  if (candidateCells.size() <= heuristicThreshold) {
+    solver = std::make_unique<ExactSolver>();
+  } else {
+    solver = std::make_unique<HeuristicSolver>(annealingIterations);
+  }
+  Grid bestGrid = solver->solveGrid(grid, candidateCells);
 
   for (const Vec2i& position : candidateCells) {
     if (bestGrid.get(position) == Cell::Candidate) {
