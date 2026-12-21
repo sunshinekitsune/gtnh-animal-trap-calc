@@ -5,9 +5,11 @@
 
 #include <chrono>
 #include <future>
+#include <iostream>
 #include <optional>
 #include <ratio>
 #include <raylib.h>
+#include <string>
 #include <utility>
 
 struct SolveJob {
@@ -37,6 +39,9 @@ int main() { // NOLINT(readability-function-cognitive-complexity)
       lastSolvedMS = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() -
                                                                activeSolve->startTime)
                          .count();
+      std::cout << "[ui] Solve finished: " << solvedGrid.count(Cell::Trap) << " traps in "
+                << lastSolvedMS << " ms\n";
+
       activeSolve.reset();
       hasSolved = true;
       solvedOutdated = editedWhileSolving;
@@ -103,16 +108,23 @@ int main() { // NOLINT(readability-function-cognitive-complexity)
       }
     }
 
-    if (IsKeyPressed(KEY_SPACE) && !activeSolve && setInvalidTraps(inputGrid)) {
-      editedWhileSolving = false;
-      activeSolve = SolveJob{
-          std::async(std::launch::async, [copy = inputGrid] { return solve(copy); }),
-          std::chrono::steady_clock::now(),
-      };
+    if (IsKeyPressed(KEY_SPACE) && !activeSolve) {
+      if (setInvalidTraps(inputGrid)) {
+        editedWhileSolving = false;
+        activeSolve = SolveJob{
+            std::async(std::launch::async, [copy = inputGrid] { return solve(copy); }),
+            std::chrono::steady_clock::now(),
+        };
+      } else {
+        std::cout << "[ui] Solve blocked: invalid manual trap(s) marked\n";
+      }
     }
 
     if (IsKeyPressed(KEY_C)) {
-      SetClipboardText(serializeGrid(inputGrid).c_str());
+      const std::string data = serializeGrid(inputGrid);
+      SetClipboardText(data.c_str());
+      std::cout << "[ui] Copied " << inputGrid.width << 'x' << inputGrid.height
+                << " layout to clipboard\n";
     }
     if (IsKeyPressed(KEY_V)) {
       if (const char* clip = GetClipboardText()) {
@@ -120,6 +132,10 @@ int main() { // NOLINT(readability-function-cognitive-complexity)
           inputGrid = std::move(*imported);
           solvedOutdated = true;
           editedWhileSolving = true;
+          std::cout << "[ui] Pasted " << inputGrid.width << 'x' << inputGrid.height
+                    << " layout from clipboard\n";
+        } else {
+          std::cout << "[ui] Paste ignored: invalid layout string\n";
         }
       }
     }

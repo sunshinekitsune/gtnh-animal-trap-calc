@@ -8,6 +8,7 @@
 #include <cmath>
 #include <cstddef>
 #include <future>
+#include <iostream>
 #include <random>
 #include <thread>
 #include <utility>
@@ -252,6 +253,8 @@ runParallelSearch(const Grid& grid, const std::vector<Vec2i>& candidates, int an
   const unsigned int workerCount =
       threads == 0 ? fallbackWorkers : std::min(threads, maximumWorkers);
 
+  std::cout << "[solver] Launching " << workerCount << " worker threads\n";
+
   std::vector<std::future<Grid>> futures;
   futures.reserve(workerCount);
   for (unsigned int worker = 0; worker < workerCount; ++worker) {
@@ -338,6 +341,11 @@ Grid solve(const Grid& grid, std::size_t heuristicThreshold, int annealingIterat
       }
     }
   }
+
+  std::cout << "[solver] Solving " << grid.width << 'x' << grid.height << " ("
+            << candidateCells.size() << " candidates) via "
+            << (candidateCells.size() <= heuristicThreshold ? "exact search" : "parallel SA+LNS")
+            << '\n';
 
   Grid bestGrid = candidateCells.size() <= heuristicThreshold
                       ? runExactSearch(grid, candidateCells)
